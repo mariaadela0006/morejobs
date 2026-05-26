@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Dress-Up Memory Challenge</title>
+    <style>
+        :root {
+            --pink-bg: #ffdef2;
+            --pink-panel: #fff0f9;
+            --pink-accent: #ff85c1;
+            --cream: #fffdf5;
+            --text-color: #7a5a6a;
+            --team1-color: #4fc3f7;
+            --team2-color: #ffb74d;
+            --team3-color: #ba68c8;
+            --success: #66bb6a;
+            --error: #ef5350;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'cursive', sans-serif;
+            background-color: var(--pink-bg);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page { display: none; width: 100%; height: 100vh; position: relative; }
+        .active-page { display: flex; flex-direction: column; }
+
+        /* --- HOME PAGE --- */
+        #home-page { 
+            background-image: url('home_pg.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            justify-content: center; 
+            align-items: center; 
+        }
+        .title-card { 
+            text-align: center; 
+            background: rgba(255, 255, 255, 0.85); 
+            padding: 40px; 
+            border-radius: 50px; 
+            border: 8px solid white; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            max-width: 90%;
+        }
+        .big-btn { padding: 18px 50px; font-size: 2rem; background: var(--pink-accent); color: white; border: none; border-radius: 60px; cursor: pointer; box-shadow: 0 8px 0 #d4659b; transition: all 0.1s; font-weight: bold; }
+        .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d4659b; }
+
+        /* --- HEADER / SCORE BAR --- */
+        #score-bar {
+            background: white; padding: 12px 20px; border-bottom: 4px solid var(--pink-accent);
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+            position: relative;
+        }
+        .scores-wrapper { display: flex; gap: 10px; align-items: center; }
+        .team-score { padding: 8px 20px; border-radius: 18px; color: white; font-weight: bold; min-width: 130px; text-align: center; font-size: 1.1rem; transition: all 0.3s ease; }
+        .t1 { background: var(--team1-color); }
+        .t2 { background: var(--team2-color); }
+        .t3 { background: var(--team3-color); }
+        .active-team { outline: 5px solid var(--pink-accent); transform: scale(1.05); box-shadow: 0 0 15px rgba(255,133,193,0.5); }
+
+        .fullscreen-btn {
+            cursor: pointer; background: #f0f0f0; border: 2px solid #ddd;
+            border-radius: 10px; width: 40px; height: 40px;
+            display: flex; justify-content: center; align-items: center;
+            margin-left: 15px;
+        }
+
+        /* --- SELECTION PAGE --- */
+        #selection-page { background: var(--cream); align-items: center; padding: 20px; overflow-y: auto; }
+        .grid-30 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 25px; width: 100%; max-width: 800px; }
+        @media (max-width: 600px) {
+            .grid-30 { grid-template-columns: repeat(5, 1fr); }
+        }
+        .num-box { width: 100%; aspect-ratio: 1/1; background: white; border: 4px solid var(--pink-accent); border-radius: 20px; display: flex; justify-content: center; align-items: center; font-size: 2rem; font-weight: bold; color: var(--pink-accent); cursor: pointer; transition: transform 0.2s; }
+        .num-box:active { transform: scale(0.95); }
+        .num-box.used { background: #e0e0e0 !important; border-color: #bbb !important; color: #999 !important; cursor: not-allowed; transform: none !important; }
+
+        /* --- GAME PAGE --- */
+        #game-container { flex: 1; display: flex; position: relative; overflow: hidden; }
+        @media (max-width: 768px) {
+            #game-container { flex-direction: column; }
+            #closet-section { max-width: 100% !important; border-left: none !important; border-top: 6px solid var(--pink-accent); }
+        }
+
+        .scenario-banner {
+            background: white;
+            border-bottom: 5px solid var(--pink-accent);
+            padding: 10px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        #game-title-msg {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #d81b60;
+            text-align: center;
+            flex: 1;
+            margin: 0 20px;
+            line-height: 1.2;
+            text-transform: uppercase;
+        }
+
+        #character-section {
+            flex: 1.2; display: flex; justify-content: center; align-items: center;
+            position: relative; padding: 20px; background-size: cover; background-position: center;
+            transition: background-image 0.5s ease;
+        }
+
+        #character-stage {
+            width: 100%; height: 95%; max-width: 420px; min-height: 400px;
+            position: relative; background: rgba(255, 255, 255, 0.45);
+            border-radius: 40px; display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(2px);
+            border: 4px solid rgba(255,255,255,0.7);
+            overflow: hidden;
+        }
+
+        .character-layer { position: absolute; object-fit: contain; pointer-events: none; width: 100%; height: 100%; top: 0; left: 0; display: none; }
+        #layer-body { display: block; z-index: 1; }
+        #layer-footwear { z-index: 2; }
+        #layer-bottoms { z-index: 3; }
+        #layer-tops { z-index: 4; }
+        #layer-accessories { z-index: 5; }
+
+        #closet-section {
+            flex: 1; background: var(--pink-panel); border-left: 6px solid var(--pink-accent);
+            display: flex; flex-direction: column; padding: 15px; max-width: 450px;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        /* Closet blocker class to lock interaction during the 5-sec memory phase */
+        .disabled-closet {
+            pointer-events: none !important;
+            opacity: 0.35 !important;
+            filter: grayscale(80%);
+            cursor: not-allowed;
+        }
+
+        .category-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 15px; margin-bottom: 10px; }
+        .tab { padding: 14px 4px; background: white; border: 3px solid var(--pink-accent); border-radius: 16px; cursor: pointer; font-weight: bold; text-align: center; font-size: 0.95rem; color: var(--text-color); box-shadow: 0 4px 0 var(--pink-accent); transition: all 0.1s; }
+        .tab.active { background: var(--pink-accent); color: white; box-shadow: none; transform: translateY(4px); }
+
+        #items-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; overflow-y: auto; padding: 12px; background: white; border-radius: 20px; border: 3px dashed var(--pink-accent); align-content: start; min-height: 180px; }
+        .item-box { aspect-ratio: 1/1; background: var(--cream); border: 2px solid #eee; border-radius: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: transform 0.1s; }
+        .item-box:active { transform: scale(0.95); }
+        .item-box.selected { border-color: var(--pink-accent); background: #fff0f9; box-shadow: inset 0 0 8px rgba(255,133,193,0.3); border-width: 3px; }
+        .item-box img { width: 85%; height: 85%; object-fit: contain; }
+
+        /* --- GLOBAL FIXED MODAL OVERLAYS --- */
+        #situation-modal {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.85); z-index: 2000; color: white;
+            display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;
+            overflow-y: auto;
+        }
+
+        .quiz-container {
+            background: white; padding: 25px 35px; border-radius: 40px; border: 8px solid var(--pink-accent); 
+            width: 95%; max-width: 600px; max-height: 95vh; overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            color: var(--text-color);
+        }
+
+        .job-options-grid {
+            display: grid; grid-template-columns: 1fr; gap: 15px; margin: 25px 0;
+        }
+
+        .job-option-btn {
+            background: white; color: var(--text-color); padding: 18px 20px; border-radius: 25px;
+            font-size: 1.6rem; font-weight: bold; cursor: pointer; border: 4px solid var(--pink-accent);
+            transition: all 0.2s; width: 100%; box-shadow: 0 6px 0 var(--pink-accent);
+        }
+        .job-option-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        #scanner-line { position: absolute; top: 0; left: 0; width: 100%; height: 10px; background: #b2ff59; box-shadow: 0 0 15px #b2ff59; display: none; z-index: 100; border-radius: 10px; }
+        #timer-display { font-size: 2rem; font-weight: bold; color: var(--pink-accent); min-width: 60px; text-align: center; background: #fff; border-radius: 15px; padding: 2px 10px; border: 3px solid var(--pink-accent); }
+
+        /* Memory overlay styling */
+        .memory-info {
+            position: absolute;
+            top: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid var(--pink-accent);
+            padding: 12px 25px;
+            border-radius: 20px;
+            color: var(--pink-accent);
+            font-size: 1.8rem;
+            font-weight: bold;
+            z-index: 1001;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+    </style>
+</head>
+<body onload="initGame()">
+
+    <!-- GLOBAL FIXED OVERLAY MODAL -->
+    <div id="situation-modal"></div>
+
+    <!-- HOME PAGE -->
+    <div id="home-page" class="page active-page">
+        <div class="title-card">
+            <h1 style="font-size: 3.5rem; color: var(--pink-accent); margin: 0; line-height: 1.1;">Job Dress-Up</h1>
+            <h2 style="font-size: 1.8rem; color: #7a5a6a; margin-top: 10px;">Memory & Accuracy Challenge</h2>
+            <br>
+            <button class="big-btn" onclick="goToSelection()">PLAY START</button>
+        </div>
+    </div>
+
+    <!-- SELECTION PAGE -->
+    <div id="selection-page" class="page">
+        <div id="score-bar" style="width: 100%;">
+            <div class="scores-wrapper">
+                <div id="t1-box" class="team-score t1">Team 1: <span id="s1">0</span></div>
+                <div id="t2-box" class="team-score t2">Team 2: <span id="s2">0</span></div>
+                <div id="t3-box" class="team-score t3">Team 3: <span id="s3">0</span></div>
+            </div>
+            <div id="turn-txt" style="font-size: 1.5rem; font-weight: bold; color: var(--pink-accent); margin-left: 20px; flex-grow: 1; text-align: center;">Team 1's Turn</div>
+            <div class="fullscreen-btn" onclick="toggleFullscreen()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+            </div>
+        </div>
+        <div class="grid-30" id="numbers-grid"></div>
+        <button class="big-btn" style="margin-top: 30px; font-size: 1.4rem; background: #888; box-shadow: 0 6px 0 #555;" onclick="showWinner()">FINISH GAME</button>
+    </div>
+
+    <!-- GAME PAGE -->
+    <div id="game-page" class="page">
+        <div class="scenario-banner">
+            <div id="timer-display">20</div>
+            <div id="game-title-msg">...</div>
+            <div style="display: flex; gap: 10px;">
+                <button class="tab" style="padding: 10px 20px; font-size: 1rem; box-shadow: none;" onclick="goToSelection()">BACK</button>
+                <div class="fullscreen-btn" onclick="toggleFullscreen()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-container">
+            <div id="character-section">
+                <!-- Floating Info for Memory Counter -->
+                <div id="memory-counter" class="memory-info" style="display: none;"></div>
+                
+                <div id="character-stage">
+                    <div id="scanner-line"></div>
+                    <img id="layer-body" class="character-layer" src="girl.png" onerror="this.src='https://placehold.co/400x600/ffdef2/7a5a6a?text=Model'">
+                    <img id="layer-footwear" class="character-layer">
+                    <img id="layer-bottoms" class="character-layer">
+                    <img id="layer-tops" class="character-layer">
+                    <img id="layer-accessories" class="character-layer">
+                </div>
+            </div>
+
+            <!-- Side Dress-Up Controller Panel -->
+            <div id="closet-section" class="disabled-closet">
+                <div id="items-grid"></div>
+                
+                <!-- Category Buttons (Accessible to small kids, placed near bottom) -->
+                <div class="category-tabs">
+                    <div id="tab-accessories" class="tab active" onclick="switchCategory('accessories')">1 - ACCESSORIES</div>
+                    <div id="tab-tops" class="tab" onclick="switchCategory('tops')">2 - TOPS</div>
+                    <div id="tab-bottoms" class="tab" onclick="switchCategory('bottoms')">3 - BOTTOMS</div>
+                    <div id="tab-footwear" class="tab" onclick="switchCategory('footwear')">4 - FOOTWEAR</div>
+                </div>
+                
+                <button id="check-btn" class="big-btn" style="width: 100%; margin-top: 5px; font-size: 1.8rem;" onclick="runScanner()">DONE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINNER END PAGE -->
+    <div id="winner-page" class="page" style="justify-content: center; align-items: center; background: var(--cream);">
+        <h1 id="win-msg" style="font-size: 4rem; color: var(--pink-accent); margin-bottom: 20px; text-shadow: 2px 2px 0 white; text-align: center;">Team Wins!</h1>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-bottom: 40px;">
+            <div class="team-score t1" style="font-size: 2rem; padding: 20px 40px;">Team 1: <span id="final-s1">0</span></div>
+            <div class="team-score t2" style="font-size: 2rem; padding: 20px 40px;">Team 2: <span id="final-s2">0</span></div>
+            <div class="team-score t3" style="font-size: 2rem; padding: 20px 40px;">Team 3: <span id="final-s3">0</span></div>
+        </div>
+        <button class="big-btn" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        // Game Job Configurations & Assets Maps
+        const JOBS = {
+            "Organic Farmer": {
+                background: "farm.gif",
+                accessories: ["faraiyouacc1.png", "faraiyouacc2.png", "farmeracc1.png", "farmeracc2.png"],
+                tops: ["farmertop1.png", "farmertop2.png", "farmertop3.png"],
+                bottoms: ["farmerbottom1.png", "farmerbottom2.png", "farmerbottom3.png", "faraiyoubott1.png", "faraiyoubott2.png", "faraiyoubott3.png"],
+                footwear: ["faraiffyoufw1.png", "faraiffyoufw2.png", "faraiyoufw1.png", "faraiyoufw2.png", "faraiyoufw3.png"]
+            },
+            "AI Engineer": {
+                background: "aiback.gif",
+                accessories: ["aiacc1.png", "aiyouacc1.png", "aiyouacc2.png", "faraiyouacc1.png", "faraiyouacc2.png"],
+                tops: ["aitop1.png", "aitop2.png", "aitop3.png"],
+                bottoms: ["aibottom2.png", "aiyoubott1.png", "aiyoubott2.png", "faraiyoubott1.png", "faraiyoubott2.png", "faraiyoubott3.png"],
+                footwear: ["aiyoufw1.png", "aiyoufw2.png", "faraiffyoufw1.png", "faraiffyoufw2.png", "faraiyoufw1.png", "faraiyoufw2.png", "faraiyoufw3.png"]
+            },
+            "Firefighter": {
+                background: "fire.gif",
+                accessories: ["ffacc1.png", "ffacc2.png", "ffacc3.png"],
+                tops: ["fftop1.png", "fftop2.png", "fftop3.png"],
+                bottoms: ["ffbottom1.png", "ffbottom2.png", "ffbottom3.png"],
+                footwear: ["faraiffyoufw1.png", "faraiffyoufw2.png", "fffw1.png"]
+            },
+            "YouTuber": {
+                background: "youtube.gif",
+                accessories: ["aiyouacc1.png", "aiyouacc2.png", "faraiyouacc1.png", "faraiyouacc2.png", "youacc1.png"],
+                tops: ["yttop1.png", "yttop2.png", "yttop3.png"],
+                bottoms: ["aiyoubott1.png", "aiyoubott2.png", "faraiyoubott1.png", "faraiyoubott2.png", "faraiyoubott3.png"],
+                footwear: ["faraiffyoufw1.png", "faraiffyoufw2.png", "faraiyoufw1.png", "faraiyoufw2.png", "faraiyoufw3.png", "aiyoufw1.png", "aiyoufw2.png"]
+            }
+        };
+
+        // State variables
+        let teamScores = [0, 0, 0];
+        let currentTeam = 0; // 0, 1, 2
+        let usedNums = [];
+        let currentJobName = "";
+        let correctOutfit = { accessories: null, tops: null, bottoms: null, footwear: null };
+        let selectedOutfit = { accessories: null, tops: null, bottoms: null, footwear: null };
+        let timer = 20;
+        let timerInterval;
+        let selectedNum = 0;
+
+        function initGame() {
+            renderNumbers();
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            document.getElementById(id).classList.add('active-page');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function goToSelection() { 
+            clearInterval(timerInterval);
+            document.getElementById('memory-counter').style.display = 'none';
+            document.getElementById('situation-modal').style.display = 'none';
+            
+            // Once all 30 numbers are played (greyed out), keep the scores but clear the board!
+            if (usedNums.length >= 30) {
+                usedNums = [];
+                showBoardResetAnnouncement();
+            }
+            
+            showPage('selection-page'); 
+            updateScoreUI(); 
+            renderNumbers();
+        }
+
+        function showBoardResetAnnouncement() {
+            const modal = document.getElementById('situation-modal');
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="quiz-container" style="max-width: 500px; text-align: center;">
+                    <h1 style="font-size: 3.5rem; color: var(--pink-accent); margin: 0; line-height: 1.1;">ROUND 2! 🌟</h1>
+                    <h2 style="font-size: 1.5rem; color: #7a5a6a; margin-top: 15px;">All 30 numbers completed! Scores are kept. Let's keep playing!</h2>
+                    <br>
+                    <button class="big-btn" onclick="document.getElementById('situation-modal').style.display = 'none'">CONTINUE</button>
+                </div>
+            `;
+        }
+
+        function renderNumbers() {
+            const grid = document.getElementById('numbers-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 30; i++) {
+                const box = document.createElement('div');
+                const isUsed = usedNums.includes(i);
+                box.className = `num-box ${isUsed ? 'used' : ''}`;
+                box.innerText = i;
+                box.onclick = () => !isUsed && triggerJobSelection(i);
+                grid.appendChild(box);
+            }
+        }
+
+        // Show 2 randomized job choices from our 4 available options
+        function triggerJobSelection(num) {
+            selectedNum = num;
+            const modal = document.getElementById('situation-modal');
+            modal.style.display = 'flex';
+
+            const allJobs = Object.keys(JOBS);
+            const shuffled = allJobs.sort(() => Math.random() - 0.5);
+            const selectedJobs = [shuffled[0], shuffled[1]];
+
+            modal.innerHTML = `
+                <div class="quiz-container">
+                    <h2 style="color: var(--pink-accent); margin: 0; font-size: 1.8rem;">CHOOSE A JOB PATH!</h2>
+                    <p style="font-size: 1.1rem; color: #7a5a6a; margin-bottom: 20px;">Pick your styled job to begin the dress-up challenge</p>
+                    <div class="job-options-grid">
+                        ${selectedJobs.map(job => `
+                            <button class="job-option-btn" onclick="startMemoryPhase('${job}')">
+                                🌟 ${job.toUpperCase()}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function startMemoryPhase(jobName) {
+            usedNums.push(selectedNum);
+            currentJobName = jobName;
+            resetCharacter();
+
+            const jobData = JOBS[jobName];
+            correctOutfit = {
+                accessories: getRandomElement(jobData.accessories),
+                tops: getRandomElement(jobData.tops),
+                bottoms: getRandomElement(jobData.bottoms),
+                footwear: getRandomElement(jobData.footwear)
+            };
+
+            showCorrectOutfitOnStage();
+
+            const stageBg = document.getElementById('character-section');
+            stageBg.style.backgroundImage = `url('${jobData.background}')`;
+            
+            document.getElementById('game-title-msg').innerText = `JOB: ${jobName.toUpperCase()}`;
+
+            // Lock the closet panel options/buttons strictly during memory preview countdown
+            document.getElementById('closet-section').classList.add('disabled-closet');
+
+            showPage('game-page');
+            const modal = document.getElementById('situation-modal');
+            modal.style.display = 'none';
+
+            const counterDiv = document.getElementById('memory-counter');
+            counterDiv.style.display = 'block';
+
+            let count = 5;
+            counterDiv.innerText = `REMEMBER OUTFIT! ${count}`;
+
+            const memoryInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    counterDiv.innerText = `REMEMBER OUTFIT! ${count}`;
+                } else {
+                    clearInterval(memoryInterval);
+                    counterDiv.style.display = 'none';
+                    startDressUpPhase();
+                }
+            }, 1000);
+        }
+
+        function showCorrectOutfitOnStage() {
+            Object.keys(correctOutfit).forEach(cat => {
+                const layer = document.getElementById(`layer-${cat}`);
+                if (correctOutfit[cat]) {
+                    layer.src = correctOutfit[cat];
+                    layer.onerror = function() {
+                        this.src = `https://placehold.co/400x600/ffffff/ff85c1?text=[${correctOutfit[cat].replace('.png','')}]`;
+                    };
+                    layer.style.display = 'block';
+                }
+            });
+        }
+
+        function startDressUpPhase() {
+            resetCharacter();
+            
+            // Unlock closet interface interaction completely
+            document.getElementById('closet-section').classList.remove('disabled-closet');
+
+            timer = 20;
+            document.getElementById('timer-display').innerText = timer;
+
+            timerInterval = setInterval(() => {
+                timer--;
+                document.getElementById('timer-display').innerText = Math.max(0, timer);
+                if (timer <= 0) {
+                    runScanner();
+                }
+            }, 1000);
+
+            switchCategory('accessories');
+        }
+
+        function switchCategory(cat) {
+            const grid = document.getElementById('items-grid');
+            grid.innerHTML = '';
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${cat}`).classList.add('active');
+
+            const itemsPool = JOBS[currentJobName][cat];
+            itemsPool.forEach(imgName => {
+                const box = document.createElement('div');
+                box.className = `item-box ${selectedOutfit[cat] === imgName ? 'selected' : ''}`;
+                
+                const img = document.createElement('img');
+                img.src = imgName;
+                img.onerror = function() { 
+                    this.src = `https://placehold.co/80x80/fffdf5/ff85c1?text=${imgName.replace('.png','')}`; 
+                };
+                box.appendChild(img);
+                
+                box.onclick = () => {
+                    selectedOutfit[cat] = (selectedOutfit[cat] === imgName) ? null : imgName;
+                    updateCharacterLayers();
+                    switchCategory(cat);
+                };
+                grid.appendChild(box);
+            });
+        }
+
+        function updateCharacterLayers() {
+            Object.keys(selectedOutfit).forEach(cat => {
+                const layer = document.getElementById(`layer-${cat}`);
+                if (selectedOutfit[cat]) {
+                    layer.src = selectedOutfit[cat];
+                    layer.onerror = function() {
+                        this.src = `https://placehold.co/400x600/ffffff/ff85c1?text=[${selectedOutfit[cat].replace('.png','')}]`;
+                    };
+                    layer.style.display = 'block';
+                } else {
+                    layer.style.display = 'none';
+                }
+            });
+        }
+
+        function runScanner() {
+            clearInterval(timerInterval);
+            const line = document.getElementById('scanner-line');
+            line.style.display = 'block';
+            let pos = 0;
+            const scanAnim = setInterval(() => {
+                pos += 2;
+                line.style.top = pos + '%';
+                if (pos >= 100) {
+                    clearInterval(scanAnim);
+                    line.style.display = 'none';
+                    calculateScore();
+                }
+            }, 20);
+        }
+
+        function calculateScore() {
+            let speedScore = 8;
+            let speedText = "Slow";
+            if (timer >= 14) {
+                speedScore = 10;
+                speedText = "Fast";
+            } else if (timer >= 7) {
+                speedScore = 9;
+                speedText = "Medium";
+            }
+
+            let wrongCount = 0;
+            const categories = ['accessories', 'tops', 'bottoms', 'footwear'];
+            categories.forEach(cat => {
+                if (selectedOutfit[cat] !== correctOutfit[cat]) {
+                    wrongCount++;
+                }
+            });
+
+            let finalScore = speedScore - (wrongCount * 2);
+            if (finalScore < 0) finalScore = 0;
+
+            let commentMsg = "";
+            if (wrongCount === 0) {
+                commentMsg = `Perfect Style Matching! (${speedText} speed)`;
+            } else {
+                commentMsg = `${wrongCount} wrong item${wrongCount > 1 ? 's' : ''}. Speed score of ${speedScore} (${speedText} speed).`;
+            }
+
+            showScoreResult(finalScore, commentMsg, wrongCount === 0);
+        }
+
+        function showScoreResult(score, feedback, isPerfect) {
+            teamScores[currentTeam] += score;
+            const modal = document.getElementById('situation-modal');
+            modal.style.display = 'flex';
+
+            const getShortName = (path) => path ? path.replace('.png', '') : 'None';
+
+            modal.innerHTML = `
+                <div class="quiz-container" style="max-width: 650px; text-align: center;">
+                    <h1 style="font-size: ${isPerfect ? '5rem' : '4rem'}; color: ${isPerfect ? 'var(--success)' : 'var(--pink-accent)'}; margin: 0; line-height: 1;">+${score} Points!</h1>
+                    <h2 style="font-size: 1.6rem; color: #7a5a6a; margin: 10px 0 20px 0;">${isPerfect ? '⭐️ PERFECT STYLE ⭐️' : 'Good Try!'}</h2>
+                    
+                    <!-- SIDE BY SIDE COMPARISON WRAPPER -->
+                    <div style="display: flex; justify-content: space-around; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                        
+                        <!-- LEFT: TARGET CORRECT OUTFIT -->
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <div style="font-size: 0.9rem; font-weight: bold; color: var(--success); text-transform: uppercase;">🌟 Target Outfit</div>
+                            <div style="position: relative; width: 140px; height: 210px; background: rgba(102, 187, 106, 0.1); border: 3px solid var(--success); border-radius: 20px; overflow: hidden; display: flex; justify-content: center; align-items: center;">
+                                <img src="girl.png" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1;" onerror="this.src='https://placehold.co/400x600/ffdef2/7a5a6a?text=Model'">
+                                <img src="${correctOutfit.footwear || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 2; display: ${correctOutfit.footwear ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(correctOutfit.footwear)}]'";>
+                                <img src="${correctOutfit.bottoms || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 3; display: ${correctOutfit.bottoms ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(correctOutfit.bottoms)}]'";>
+                                <img src="${correctOutfit.tops || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 4; display: ${correctOutfit.tops ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(correctOutfit.tops)}]'";>
+                                <img src="${correctOutfit.accessories || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 5; display: ${correctOutfit.accessories ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(correctOutfit.accessories)}]'";>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT: STUDENT STYLED OUTFIT -->
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <div style="font-size: 0.9rem; font-weight: bold; color: var(--pink-accent); text-transform: uppercase;">👗 Your Outfit</div>
+                            <div style="position: relative; width: 140px; height: 210px; background: rgba(255, 133, 193, 0.1); border: 3px solid var(--pink-accent); border-radius: 20px; overflow: hidden; display: flex; justify-content: center; align-items: center;">
+                                <img src="girl.png" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1;" onerror="this.src='https://placehold.co/400x600/ffdef2/7a5a6a?text=Model'">
+                                <img src="${selectedOutfit.footwear || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 2; display: ${selectedOutfit.footwear ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(selectedOutfit.footwear)}]'";>
+                                <img src="${selectedOutfit.bottoms || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 3; display: ${selectedOutfit.bottoms ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(selectedOutfit.bottoms)}]'";>
+                                <img src="${selectedOutfit.tops || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 4; display: ${selectedOutfit.tops ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(selectedOutfit.tops)}]'";>
+                                <img src="${selectedOutfit.accessories || ''}" style="position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 5; display: ${selectedOutfit.accessories ? 'block' : 'none'};" onerror="this.src='https://placehold.co/400x600/ffffff/ff85c1?text=[${getShortName(selectedOutfit.accessories)}]'";>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- DETAILED LIST COMPARISON PANEL -->
+                    <div style="background: var(--pink-panel); border-radius: 20px; padding: 15px; margin-bottom: 25px; text-align: left; border: 3px dashed var(--pink-accent);">
+                        <p style="margin: 0 0 10px 0; font-size: 1rem; color: #7a5a6a; font-weight: bold; text-align: center; border-bottom: 2px solid rgba(255,133,193,0.2); padding-bottom: 5px;">Item Verification</p>
+                        <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 0.95rem;">
+                            
+                            <div>🎀 Accessories:</div>
+                            <div style="font-weight: bold; color: ${selectedOutfit.accessories === correctOutfit.accessories ? 'var(--success)' : 'var(--error)'};">
+                                ${selectedOutfit.accessories === correctOutfit.accessories ? '✅ Match' : `❌ (Wanted: ${getShortName(correctOutfit.accessories)})`}
+                            </div>
+
+                            <div>👕 Tops:</div>
+                            <div style="font-weight: bold; color: ${selectedOutfit.tops === correctOutfit.tops ? 'var(--success)' : 'var(--error)'};">
+                                ${selectedOutfit.tops === correctOutfit.tops ? '✅ Match' : `❌ (Wanted: ${getShortName(correctOutfit.tops)})`}
+                            </div>
+
+                            <div>👖 Bottoms:</div>
+                            <div style="font-weight: bold; color: ${selectedOutfit.bottoms === correctOutfit.bottoms ? 'var(--success)' : 'var(--error)'};">
+                                ${selectedOutfit.bottoms === correctOutfit.bottoms ? '✅ Match' : `❌ (Wanted: ${getShortName(correctOutfit.bottoms)})`}
+                            </div>
+
+                            <div>👟 Footwear:</div>
+                            <div style="font-weight: bold; color: ${selectedOutfit.footwear === correctOutfit.footwear ? 'var(--success)' : 'var(--error)'};">
+                                ${selectedOutfit.footwear === correctOutfit.footwear ? '✅ Match' : `❌ (Wanted: ${getShortName(correctOutfit.footwear)})`}
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <p style="font-size: 1.1rem; color: #888; margin-bottom: 20px; font-style: italic;">${feedback}</p>
+                    <button class="big-btn" style="font-size: 2rem; width: 100%;" onclick="endTurn()">NEXT PLAYER</button>
+                </div>
+            `;
+        }
+
+        function endTurn() {
+            currentTeam = (currentTeam + 1) % 3;
+            goToSelection();
+        }
+
+        function updateScoreUI() {
+            document.getElementById('s1').innerText = teamScores[0];
+            document.getElementById('s2').innerText = teamScores[1];
+            document.getElementById('s3').innerText = teamScores[2];
+            document.getElementById('turn-txt').innerText = `Team ${currentTeam + 1}'s Turn`;
+            
+            document.getElementById('t1-box').className = `team-score t1 ${currentTeam === 0 ? 'active-team' : ''}`;
+            document.getElementById('t2-box').className = `team-score t2 ${currentTeam === 1 ? 'active-team' : ''}`;
+            document.getElementById('t3-box').className = `team-score t3 ${currentTeam === 2 ? 'active-team' : ''}`;
+        }
+
+        function resetCharacter() {
+            Object.keys(selectedOutfit).forEach(k => selectedOutfit[k] = null);
+            updateCharacterLayers();
+        }
+
+        function showWinner() {
+            showPage('winner-page');
+            document.getElementById('final-s1').innerText = teamScores[0];
+            document.getElementById('final-s2').innerText = teamScores[1];
+            document.getElementById('final-s3').innerText = teamScores[2];
+
+            const msg = document.getElementById('win-msg');
+            const maxVal = Math.max(...teamScores);
+
+            let winners = [];
+            if (teamScores[0] === maxVal) winners.push("Team 1");
+            if (teamScores[1] === maxVal) winners.push("Team 2");
+            if (teamScores[2] === maxVal) winners.push("Team 3");
+
+            if (winners.length === 1) {
+                msg.innerText = `${winners[0]} Wins! 👑`;
+            } else {
+                msg.innerText = `It's a Tie! (${winners.join(' & ')}) 🏆`;
+            }
+        }
+
+        function getRandomElement(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+    </script>
+</body>
+</html>
